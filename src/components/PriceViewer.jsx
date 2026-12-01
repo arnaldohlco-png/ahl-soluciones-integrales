@@ -4,7 +4,20 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Search, Bike, Tag } from "lucide-react";
 
-const esc = (s) => s.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+// Patrón que encuentra el texto en cualquier parte y sin distinguir tildes ni mayúsculas.
+const ACCENT_SETS = { a: "aáàä", e: "eéèë", i: "iíìï", o: "oóòö", u: "uúùü", n: "nñ", c: "cç" };
+const likePattern = (word) =>
+  word
+    .trim()
+    .toLowerCase()
+    .split("")
+    .map((ch) => {
+      const base = ch.normalize("NFD")[0];
+      const set = ACCENT_SETS[base];
+      if (set && set.includes(ch)) return `[${set}]`;
+      return ch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    })
+    .join("");
 const money = (n) => "$" + Math.round(n || 0).toLocaleString("es-CO");
 
 export default function PriceViewer() {
@@ -38,16 +51,17 @@ export default function PriceViewer() {
     setLoading(true);
     const t = setTimeout(async () => {
       const conds = [];
-      if (name.trim()) {
-        const n = { $regex: esc(name), $options: "i" };
-        conds.push({ $or: [{ name: n }, { sku: n }, { reference: n }] });
-      }
+      // Cada palabra escrita debe aparecer (en cualquier posición) en alguno de los campos.
+      name.trim().split(/\s+/).filter(Boolean).forEach((word) => {
+        const rx = { $regex: likePattern(word), $options: "i" };
+        conds.push({ $or: [{ name: rx }, { sku: rx }, { reference: rx }, { brand: rx }, { compatibility: rx }, { description: rx }] });
+      });
       if (line.trim()) {
-        const r = { $regex: esc(line), $options: "i" };
+        const r = { $regex: likePattern(line), $options: "i" };
         conds.push({ $or: [{ compatibility: r }, { name: r }] });
       }
-      const q = { $and: conds };
-      const page = await base44.entities.Product.filter(q, { sort: "name", limit: 60 });
+      const q = conds.length ? { $and: conds } : {};
+      const page = await base44.entities.Product.filter(q, { sort: "name", limit: 100 });
       setItems(page.items || []);
       setLoading(false);
     }, 300);
