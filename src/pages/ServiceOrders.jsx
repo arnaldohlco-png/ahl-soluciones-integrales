@@ -26,7 +26,7 @@ import { History } from "lucide-react";
 import AnticiposEditor from "@/components/AnticiposEditor";
 import AnticipoReceipt from "@/components/AnticipoReceipt";
 import WarrantyDocument from "@/components/WarrantyDocument";
-import { sumAnticipos, parseAnticipos } from "@/lib/anticipos";
+import { sumAnticipos, parseAnticipos, isAnticipoMovement, ANTICIPO_PREFIX } from "@/lib/anticipos";
 import { buildDocMessage } from "@/lib/docMessages";
 import { getNextDocNumber, getPrefix } from "@/lib/docNumbering";
 import { fetchAllProducts } from "@/lib/productsLoader";
@@ -257,9 +257,9 @@ export default function ServiceOrders() {
       base44.entities.CashMovement.create({
         date: nowLocalISO(),
         type: "Entrada",
-        category: "Abono",
+        category: "Venta",
         amount: Number(a.amount) || 0,
-        description: `Anticipo orden N° ${orderNumber} - ${customerName(form.customer_id)}`,
+        description: `${ANTICIPO_PREFIX} N° ${orderNumber} - ${customerName(form.customer_id)}`,
         payment_method: a.method || "Efectivo",
         register_type: registerForPayment(a.method || "Efectivo", "Caja almacén"),
         bank_account: a.bank || undefined,
@@ -282,7 +282,7 @@ export default function ServiceOrders() {
     if (hasAnticipos) {
       const movs = await fetchAll("CashMovement");
       const linked = movs.filter((m) => m.reference_id === o.id);
-      const entradas = linked.filter((m) => m.type === "Entrada" && m.category === "Abono" && (m.description || "").startsWith("Anticipo orden"));
+      const entradas = linked.filter((m) => m.type === "Entrada" && isAnticipoMovement(m));
       const devueltas = linked.filter((m) => m.type === "Salida" && (m.description || "").startsWith("Devolución anticipo"));
       const usadas = new Set();
       const porDevolver = entradas.filter((e) => {

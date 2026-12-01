@@ -6,6 +6,7 @@ import BipolarDashboard from "@/components/dashboard/BipolarDashboard";
 import RestoreBackupDialog from "@/components/RestoreBackupDialog";
 import { useAuth } from "@/lib/AuthContext";
 import CloseShiftDialog from "@/components/shift/CloseShiftDialog";
+import { parseAnticipos } from "@/lib/anticipos";
 
 export default function Dashboard() {
   const [loading, setLoading] = useState(true);
@@ -49,9 +50,17 @@ export default function Dashboard() {
         const sumFrom = (start) =>
         sales.filter((s) => (s.date || "") >= start).reduce((s, x) => s + (x.total || 0), 0) +
         paidInvoices.filter((i) => (i.date || "") >= start).reduce((s, x) => s + (x.total || 0), 0);
-        const salesToday = sumFrom(today);
-        const salesWeek = sumFrom(startWeek);
-        const salesMonth = sumFrom(startMonth);
+        // Anticipos de órdenes de servicio: se suman como venta (no como abono).
+        // Solo de órdenes no convertidas en venta/factura, para no contarlos dos veces.
+        const anticiposFrom = (start) =>
+        visibleOrders.reduce((s, o) =>
+        s + parseAnticipos(o.anticipos).
+        filter((a) => (a.date || "") >= start).
+        reduce((x, a) => x + (Number(a.amount) || 0), 0), 0);
+
+        const salesToday = sumFrom(today) + anticiposFrom(today);
+        const salesWeek = sumFrom(startWeek) + anticiposFrom(startWeek);
+        const salesMonth = sumFrom(startMonth) + anticiposFrom(startMonth);
 
         // Mapa de costos de productos para calcular el COGS del almacén
         const productCostMap = {};

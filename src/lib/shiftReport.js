@@ -1,5 +1,6 @@
 import { base44 } from "@/api/base44Client";
 import { isApertura, isCierre, turnoWindow } from "@/lib/turnos";
+import { isAnticipoMovement } from "@/lib/anticipos";
 
 const sum = (arr, f) => arr.reduce((s, x) => s + (f(x) || 0), 0);
 const VOID_PREFIX = "Anulación de venta";
@@ -16,13 +17,16 @@ export async function loadVoids(register, openDate, closeDate) {
   });
 }
 
-// Ventas (registros Sale) cuyos cobros ocurrieron dentro de la ventana del turno.
+// Cobros de ventas dentro de la ventana del turno.
+// Incluye los anticipos de órdenes de servicio: se contabilizan como venta
+// (también los registros históricos que quedaron con categoría "Abono").
 export function saleMovementsInWindow(list, openDate, closeDate) {
   const start = new Date(openDate).getTime();
   const end = closeDate ? new Date(closeDate).getTime() : Date.now();
   return list.filter((m) => {
     const t = new Date(m.date).getTime();
-    return m.category === "Venta" && m.type === "Entrada" && m.reference_id && t >= start && t <= end;
+    const isSale = m.category === "Venta" || isAnticipoMovement(m);
+    return isSale && m.type === "Entrada" && m.reference_id && t >= start && t <= end;
   });
 }
 

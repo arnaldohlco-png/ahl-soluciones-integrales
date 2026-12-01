@@ -9,6 +9,11 @@ export const parseAnticipos = (s) => {
   }
 };
 
+// Movimiento de caja de un anticipo de orden de servicio.
+// Se contabiliza como VENTA (no como abono) en caja y reportes.
+export const ANTICIPO_PREFIX = "Anticipo orden";
+export const isAnticipoMovement = (m) => (m?.description || "").startsWith(ANTICIPO_PREFIX);
+
 export const sumAnticipos = (s) =>
   parseAnticipos(s).reduce((sum, a) => sum + (Number(a?.amount) || 0), 0);
 
