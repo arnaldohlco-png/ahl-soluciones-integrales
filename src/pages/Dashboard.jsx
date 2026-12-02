@@ -7,6 +7,7 @@ import RestoreBackupDialog from "@/components/RestoreBackupDialog";
 import { useAuth } from "@/lib/AuthContext";
 import CloseShiftDialog from "@/components/shift/CloseShiftDialog";
 import { parseAnticipos } from "@/lib/anticipos";
+import { buildDashboardDetails } from "@/lib/dashboardDetails";
 
 export default function Dashboard() {
   const [loading, setLoading] = useState(true);
@@ -169,7 +170,14 @@ export default function Dashboard() {
           "Entregado": visibleOrders.filter((o) => o.status === "Entregado").length
         };
 
+        const details = buildDashboardDetails({
+          sales, visibleOrders, finalizedOrders, visibleCompleted, customers, motorcycles,
+          products, expenses, receivables, invoices, paidInvoices, technicians,
+          productCostMap, commissionBaseOf, techPctMap, today, startWeek, startMonth
+        });
+
         setD({
+          details,
           salesToday, salesWeek, salesMonth,
           workshopIncome, workshopProfit, storeIncome, storeProfit, totalExpenses, monthExpenses, estimatedProfit,
           totalReceivables,

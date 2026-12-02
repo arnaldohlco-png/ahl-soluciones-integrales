@@ -1,5 +1,5 @@
-import React from "react";
-import { Link } from "react-router-dom";
+import React, { useState } from "react";
+import IndicatorDetailDialog from "@/components/dashboard/IndicatorDetailDialog";
 import {
   DollarSign, TrendingUp, TrendingDown, Clock, Wrench, Package, AlertTriangle,
   ShoppingCart, Bike, CreditCard, FileText, ClipboardList, Menu, Lock, HardHat, Wallet } from
@@ -51,6 +51,8 @@ function AreaHeader({ icon: Icon, title, image, dark }) {
 
 export default function BipolarDashboard({ d, company, canClose, onCloseShift, onOpenMenu, onRestore }) {
   const now = momentBogota();
+  const [detail, setDetail] = useState(null);
+  const openDetail = (key) => setDetail(d.details?.[key] || null);
   const info = [
   company?.document_number && `NIT/C.C.: ${company.document_number}`,
   company?.phone,
@@ -105,11 +107,11 @@ export default function BipolarDashboard({ d, company, canClose, onCloseShift, o
           {Object.entries(STATUS_META).map(([status, meta]) => {
             const Icon = meta.icon;
             return (
-              <Link key={status} to="/ordenes" className={`flex items-center gap-2 bg-[#2a313a] border border-[#3a434e] rounded-full px-3 py-1.5 no-underline text-white cursor-pointer transition-[background-color,box-shadow] duration-[180ms] hover:bg-[#343c47] active:bg-[#20262d] ${focus}`}>
+              <button key={status} type="button" onClick={() => openDetail(`estado:${status}`)} className={`w-full flex items-center gap-2 bg-[#2a313a] border border-[#3a434e] rounded-full px-3 py-1.5 no-underline text-white cursor-pointer transition-[background-color,box-shadow] duration-[180ms] hover:bg-[#343c47] active:bg-[#20262d] ${focus}`}>
                 <Icon className="w-[16px] h-[16px] shrink-0" style={{ color: meta.color }} strokeWidth={2} />
                 <b className="text-xl font-black leading-none tracking-[-0.03em]">{d.ordersByStatus?.[status] || 0}</b>
                 <span className="text-[10px] font-extrabold tracking-[0.1em] uppercase text-[#c3ccd4] truncate">{status}</span>
-              </Link>);
+              </button>);
           })}
         </div>
       </div>
@@ -122,59 +124,59 @@ export default function BipolarDashboard({ d, company, canClose, onCloseShift, o
           <section className={`dash-rise ${panel} flex-1`} style={{ animationDelay: "0.16s" }}>
             <AreaHeader icon={Wrench} title="Taller" image={TALLER_IMG} />
             <div className="flex-1 min-h-0 p-2.5 grid grid-cols-2 auto-rows-fr gap-2">
-              <Link to="/ordenes" className={tile}>
+              <button type="button" onClick={() => openDetail("motos")} className={`${tile} w-full text-left`}>
                 <div className="flex items-center gap-2">
                   <Bike className="w-5 h-5 shrink-0 text-[#FFB703]" />
                   <span className={num}>{d.motosInWorkshopCount}</span>
                   <Bars heights={[30, 55, 40, 80, 60]} />
                 </div>
                 <span className={lb}>Motos en taller</span>
-              </Link>
-              <Link to="/ordenes" className={tile}>
+              </button>
+              <button type="button" onClick={() => openDetail("pendientes")} className={`${tile} w-full text-left`}>
                 <div className="flex items-center gap-2">
                   <Clock className="w-5 h-5 shrink-0 text-blue-500" />
                   <span className={num}>{d.pendingOrders}</span>
                   <Bars heights={[50, 35, 70, 45, 90]} />
                 </div>
                 <span className={lb}>Órdenes pendientes</span>
-              </Link>
-              <Link to="/ordenes" className={`${tile} col-span-2`}>
+              </button>
+              <button type="button" onClick={() => openDetail("taller")} className={`${tile} w-full text-left col-span-2`}>
                 <div className="flex items-center gap-2">
                   <Wrench className="w-4 h-4 text-blue-500" />
                   <span className={money}>{fmt(d.workshopIncome)}</span>
                 </div>
                 <span className={lb}>Ingresos taller (servicios)</span>
                 <span className={hint}>Utilidad: {fmt(d.workshopProfit)}</span>
-              </Link>
+              </button>
             </div>
           </section>
 
           <section className={`dash-rise ${panel} flex-1`} style={{ animationDelay: "0.24s" }}>
             <AreaHeader icon={Package} title="Almacén" image={ALMACEN_IMG} />
             <div className="flex-1 min-h-0 p-2.5 grid grid-cols-2 auto-rows-fr gap-2">
-              <Link to="/ventas" className={`${tile} col-span-2`}>
+              <button type="button" onClick={() => openDetail("almacen")} className={`${tile} w-full text-left col-span-2`}>
                 <div className="flex items-center gap-2">
                   <ShoppingCart className="w-4 h-4 text-emerald-500" />
                   <span className={money}>{fmt(d.storeIncome)}</span>
                 </div>
                 <span className={lb}>Ingresos almacén (productos)</span>
                 <span className={hint}>Utilidad: {fmt(d.storeProfit)}</span>
-              </Link>
-              <Link to="/inventario" className={tile}>
+              </button>
+              <button type="button" onClick={() => openDetail("stock")} className={`${tile} w-full text-left`}>
                 <div className="flex items-center gap-2">
                   <AlertTriangle className="w-5 h-5 shrink-0 text-red-500" />
                   <span className={num}>{d.lowStock?.length || 0}</span>
                   <Bars heights={[85, 60, 95, 70, 100]} />
                 </div>
                 <span className={lb}>Stock bajo</span>
-              </Link>
-              <Link to="/facturacion" className={tile}>
+              </button>
+              <button type="button" onClick={() => openDetail("facturas")} className={`${tile} w-full text-left`}>
                 <div className="flex items-center gap-2">
                   <FileText className="w-5 h-5 shrink-0 text-purple-500" />
                   <span className={num}>{d.pendingInvoices}</span>
                 </div>
                 <span className={lb}>Facturas pendientes</span>
-              </Link>
+              </button>
             </div>
           </section>
         </div>
@@ -183,37 +185,39 @@ export default function BipolarDashboard({ d, company, canClose, onCloseShift, o
         <section className={`dash-rise bg-[#1E232A] rounded-2xl flex flex-col min-h-0 shadow-[0_14px_34px_rgba(30,35,42,0.3)] text-white`} style={{ animationDelay: "0.32s" }}>
           <AreaHeader icon={Wallet} title="Caja" image={CAJA_IMG} dark />
           <div className="flex-1 min-h-0 p-2.5 grid grid-cols-2 auto-rows-fr gap-2">
-            <div className="col-span-2 flex flex-col justify-between gap-1 rounded-lg bg-[#FFB703] border border-[#FFB703] text-[#1E232A] px-4 py-3">
+            <button type="button" onClick={() => openDetail("dia")} className={`col-span-2 w-full text-left flex flex-col justify-between gap-1 rounded-lg bg-[#FFB703] border border-[#FFB703] text-[#1E232A] px-4 py-3 cursor-pointer transition-shadow hover:shadow-[0_6px_16px_rgba(255,183,3,0.45)] ${focus}`}>
               <div className="flex items-center gap-2"><ShoppingCart className="w-4 h-4 shrink-0" strokeWidth={2.2} /><span className="text-[10px] font-extrabold tracking-[0.14em] uppercase">Ventas del día</span></div>
               <span className="text-[36px] md:text-[44px] font-black leading-[1.05] tracking-[-0.045em]">{fmt(d.salesToday)}</span>
-            </div>
+            </button>
 
-            <div className={kDark}>
+            <button type="button" onClick={() => openDetail("semana")} className={`${kDark} w-full text-left`}>
               <div className="flex items-center gap-2"><TrendingUp className="w-4 h-4 shrink-0" strokeWidth={2.2} /><span className={lbK}>Ventas semana</span></div>
               <span className={money}>{fmt(d.salesWeek)}</span>
-            </div>
-            <div className={kDark}>
+            </button>
+            <button type="button" onClick={() => openDetail("mes")} className={`${kDark} w-full text-left`}>
               <div className="flex items-center gap-2"><DollarSign className="w-4 h-4 shrink-0" strokeWidth={2.2} /><span className={lbK}>Ventas mes</span></div>
               <span className={money}>{fmt(d.salesMonth)}</span>
-            </div>
+            </button>
 
-            <Link to="/creditos" className={kDark}>
+            <button type="button" onClick={() => openDetail("cobrar")} className={`${kDark} w-full text-left`}>
               <div className="flex items-center gap-2"><CreditCard className="w-4 h-4 shrink-0 text-purple-400" strokeWidth={2.2} /><span className={lbK}>Por cobrar</span></div>
               <span className={money}>{fmt(d.totalReceivables)}</span>
-            </Link>
-            <Link to="/gastos" className={kDark}>
+            </button>
+            <button type="button" onClick={() => openDetail("gastos")} className={`${kDark} w-full text-left`}>
               <div className="flex items-center gap-2"><TrendingDown className="w-4 h-4 shrink-0 text-red-400" strokeWidth={2.2} /><span className={lbK}>Gastos totales</span></div>
               <span className={money}>{fmt(d.totalExpenses)}</span>
-            </Link>
+            </button>
 
-            <div className="col-span-2 flex items-center justify-between gap-3 rounded-lg bg-white text-[#1E232A] px-4 py-2.5">
+            <button type="button" onClick={() => openDetail("utilidad")} className="col-span-2 w-full flex items-center justify-between gap-3 rounded-lg bg-white text-[#1E232A] px-4 py-2.5 cursor-pointer transition-shadow hover:shadow-[0_6px_16px_rgba(0,0,0,0.25)]">
               <div className="flex items-center gap-2"><DollarSign className="w-4 h-4 shrink-0" strokeWidth={2.2} /><span className={lb}>Utilidad estimada</span></div>
               <span className="text-[26px] md:text-[32px] font-black leading-none tracking-[-0.04em]">{fmt(d.estimatedProfit)}</span>
-            </div>
+            </button>
           </div>
           <div className="h-1.5 mx-2.5 mb-2.5 rounded-sm" style={{ background: "repeating-linear-gradient(135deg,#FFB703 0 14px,#1E232A 14px 28px)" }} />
         </section>
       </div>
+
+      <IndicatorDetailDialog detail={detail} onClose={() => setDetail(null)} />
     </div>);
 
 }
