@@ -135,7 +135,6 @@ export default function PrintableDocument({ type, doc, company, extras = {}, onC
             <td className="py-1.5 px-2 border border-slate-300 font-mono text-[11px] text-slate-600">{it.sku || "—"}</td>
             <td className="py-1.5 px-2 border border-slate-300">
               {it.name || "—"}
-              {it.type && <span className="ml-2 text-[10px] text-slate-500">[{it.type}]</span>}
               {type === "order" && it.technician_id && extras.technicians?.find((t) => t.id === it.technician_id) && (
                 <span className="ml-2 text-[10px] text-slate-500">Téc.: {extras.technicians.find((t) => t.id === it.technician_id).name}</span>
               )}
