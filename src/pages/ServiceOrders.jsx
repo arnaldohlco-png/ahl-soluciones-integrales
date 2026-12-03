@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { countUnits } from "@/lib/itemsCount";
 import FaultChecklist from "@/components/FaultChecklist";
-import { pendingFaults, pendingMessage } from "@/lib/faultChecklist";
+import { pendingFaults, pendingMessage, parseFaults } from "@/lib/faultChecklist";
+import AiDiagnosisButton from "@/components/AiDiagnosisButton";
 import { useNavigate, useLocation } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { fetchAll } from "@/lib/entityLoader";
@@ -638,7 +639,27 @@ export default function ServiceOrders() {
               <div className="space-y-3">
                 
                 <FaultChecklist answer={form.fault_answer} value={form.fault_checklist} onChange={(patch) => setForm((f) => ({ ...f, ...patch }))} />
-                <div><Label>Diagnóstico técnico</Label><Textarea value={form.technical_diagnosis} onChange={(e) => setForm({ ...form, technical_diagnosis: e.target.value })} className="mt-1" rows={2} /></div>
+                <div>
+                  <div className="flex items-end justify-between gap-2 flex-wrap">
+                    <Label>Diagnóstico técnico</Label>
+                    {form.fault_answer === "si" &&
+                    <AiDiagnosisButton
+                      diagnosis={form.technical_diagnosis}
+                      onGenerated={(text) => setForm((f) => ({ ...f, technical_diagnosis: text }))}
+                      payload={{
+                        motorcycle: motos.find((m) => m.id === form.motorcycle_id) || {},
+                        service_type: form.service_type,
+                        description: form.description,
+                        customer_complaint: form.customer_complaint,
+                        faults: (() => {
+                          const t = parseFaults(form.fault_checklist).map((f) => f.text).filter(Boolean);
+                          return t.length ? t : [form.reported_fault].filter(Boolean);
+                        })()
+                      }} />
+                    }
+                  </div>
+                  <Textarea value={form.technical_diagnosis} onChange={(e) => setForm({ ...form, technical_diagnosis: e.target.value })} className="mt-1" rows={3} placeholder={form.fault_answer === "si" ? "Escribe el diagnóstico o genéralo con IA" : ""} />
+                </div>
                 
 
 
