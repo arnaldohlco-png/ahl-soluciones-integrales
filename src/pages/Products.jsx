@@ -11,7 +11,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Plus, Pencil, Trash2, Package, Search, AlertTriangle, MapPin, Barcode, TrendingUp } from "lucide-react";
 import ExportImport from "@/components/ExportImport";
 import StockExcelUpdate from "@/components/StockExcelUpdate";
-import { matchAny } from "@/lib/search";
+import ProductAdvancedFilters from "@/components/products/ProductAdvancedFilters";
+import { matchAny, norm } from "@/lib/search";
 import { useConfirm } from "@/components/ConfirmProvider";
 
 const categories = ["Repuestos", "Accesorios", "Lubricantes", "Llantas", "Baterías", "Consumibles", "Herramientas", "Indumentaria", "Otros"];
@@ -26,6 +27,7 @@ export default function Products() {
   const confirm = useConfirm();
   const [products, setProducts] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
+  const [brands, setBrands] = useState([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -33,17 +35,20 @@ export default function Products() {
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState("");
   const [filterCat, setFilterCat] = useState("all");
+  const [advOpen, setAdvOpen] = useState(false);
+  const [adv, setAdv] = useState({ brand: "all", line: "all", onlyLow: false });
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 50;
 
   const load = async () => {
     setLoading(true);
     try {
-      const [p, s] = await Promise.all([
+      const [p, s, b] = await Promise.all([
         fetchAll("Product"),
         fetchAll("Supplier"),
+        fetchAll("Brand"),
       ]);
-      setProducts(p); setSuppliers(s);
+      setProducts(p); setSuppliers(s); setBrands(b);
     } catch (e) { console.error(e); }
     setLoading(false);
   };
@@ -106,15 +111,44 @@ export default function Products() {
     await load();
   };
 
-  const filtered = products.filter((p) => {
-    const matchSearch = matchAny(search, p.name, p.brand, p.sku, p.barcode, p.reference, p.category);
-    const matchCat = filterCat === "all" || p.category === filterCat;
-    return matchSearch && matchCat;
-  });
-
   const isLow = (p) => (p.stock || 0) <= (p.min_stock || 5);
 
-  useEffect(() => { setPage(1); }, [search, filterCat]);
+  // Marcas: las registradas en el inventario y las del catálogo de marcas
+  const brandOptions = [...new Set([
+    ...products.map((p) => (p.brand || "").trim()).filter(Boolean),
+    ...brands.map((b) => (b.name || "").trim()).filter(Boolean),
+  ])].sort((a, b) => a.localeCompare(b, "es"));
+
+  // Líneas de moto: las del catálogo (filtradas por la marca elegida)
+  const lineOptions = [...new Set(
+    brands
+      .filter((b) => adv.brand === "all" || norm(b.name) === norm(adv.brand))
+      .flatMap((b) => (b.lines || "").split(",").map((l) => l.trim()).filter((l) => l && norm(l) !== "na"))
+  )].sort((a, b) => a.localeCompare(b, "es"));
+
+  const changeAdv = (next) => {
+    const brandChanged = next.brand !== adv.brand;
+    setAdv(brandChanged ? { ...next, line: "all" } : next);
+  };
+
+  const activeAdv = (adv.brand !== "all" ? 1 : 0) + (adv.line !== "all" ? 1 : 0) + (adv.onlyLow ? 1 : 0);
+
+  const clearAdv = () => setAdv({ brand: "all", line: "all", onlyLow: false });
+
+  const filtered = products.filter((p) => {
+    const matchSearch = matchAny(search, p.name, p.brand, p.sku, p.barcode, p.reference, p.category, p.compatibility);
+    const matchCat = filterCat === "all" || p.category === filterCat;
+    const matchBrand = adv.brand === "all" ||
+      norm(p.brand) === norm(adv.brand) ||
+      norm(p.compatibility).includes(norm(adv.brand));
+    const matchLine = adv.line === "all" ||
+      norm(p.compatibility).includes(norm(adv.line)) ||
+      norm(p.name).includes(norm(adv.line));
+    const matchLow = !adv.onlyLow || isLow(p);
+    return matchSearch && matchCat && matchBrand && matchLine && matchLow;
+  });
+
+  useEffect(() => { setPage(1); }, [search, filterCat, adv]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -186,12 +220,27 @@ export default function Products() {
         </Select>
       </div>
 
+      <div className="mb-4">
+        <ProductAdvancedFilters
+          open={advOpen}
+          onToggle={() => setAdvOpen((v) => !v)}
+          value={adv}
+          onChange={changeAdv}
+          brandOptions={brandOptions}
+          lineOptions={lineOptions}
+          activeCount={activeAdv}
+          onClear={clearAdv}
+          resultCount={filtered.length}
+          totalCount={products.length}
+        />
+      </div>
+
       {loading ? (
         <div className="flex justify-center py-20"><div className="w-8 h-8 border-4 border-slate-200 border-t-amber-500 rounded-full animate-spin" /></div>
       ) : filtered.length === 0 ? (
         <div className="text-center py-20 text-slate-400">
           <Package className="w-12 h-12 mx-auto mb-3 opacity-50" />
-          <p>No hay productos en el inventario</p>
+          <p>{products.length === 0 ? "No hay productos en el inventario" : "Ningún producto coincide con los filtros"}</p>
         </div>
       ) : (
         <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
