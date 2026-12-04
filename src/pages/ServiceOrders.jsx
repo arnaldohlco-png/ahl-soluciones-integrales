@@ -13,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Pencil, Trash2, Wrench, Search, FileText, ShoppingCart, Printer, Receipt, AlertTriangle, Phone, PackageCheck, ShieldCheck } from "lucide-react";
+import { Plus, Pencil, Trash2, Wrench, Search, FileText, ShoppingCart, Printer, Receipt, AlertTriangle, Phone, PackageCheck, ShieldCheck, Send } from "lucide-react";
 import { nowLocalISO, todayLocalKey, nowLocalTime } from "@/lib/localDate";
 import ExportImport from "@/components/ExportImport";
 import ServiceItemsEditor from "@/components/ServiceItemsEditor";
@@ -59,6 +59,7 @@ const empty = {
 export default function ServiceOrders() {
   const [orders, setOrders] = useState([]);
   const [motos, setMotos] = useState([]);
+  const [stayBusy, setStayBusy] = useState(false);
   const [customers, setCustomers] = useState([]);
   const [technicians, setTechnicians] = useState([]);
   const [products, setProducts] = useState([]);
@@ -239,6 +240,7 @@ export default function ServiceOrders() {
     const nextOil = (Number(form.current_mileage) || 0) + (Number(form.oil_change_interval) || 0);
     const payload = { ...form, service_items: JSON.stringify(serviceItems), next_oil_change: nextOil };
     if (payload.status === "Entregado" && !payload.delivery_date) payload.delivery_date = todayLocalKey();
+    if (!editing || editing.status !== payload.status) payload.status_since = nowLocalISO();
     numFields.forEach((f) => {payload[f] = Number(payload[f]) || 0;});
     try {
       let orderId = editing?.id || null;
@@ -318,7 +320,7 @@ export default function ServiceOrders() {
       if (noTech.length) {alert(techMessage(noTech));return;}
     }
     if (!(await confirm({ title: "¿Cambiar el estado de la orden?", description: `De "${o.status}" a "${next}"`, confirmText: "Sí", cancelText: "No" }))) return;
-    await base44.entities.ServiceOrder.update(o.id, { status: next });
+    await base44.entities.ServiceOrder.update(o.id, { status: next, status_since: nowLocalISO() });
     await load();
   };
 
@@ -328,7 +330,7 @@ export default function ServiceOrders() {
     const noTech = servicesWithoutTech(o.service_items);
     if (noTech.length) {alert(techMessage(noTech));return;}
     if (!(await confirm({ title: "¿Marcar esta orden como entregada?", description: "Confirma que la motocicleta fue entregada al cliente.", confirmText: "Sí, entregar", cancelText: "No" }))) return;
-    await base44.entities.ServiceOrder.update(o.id, { status: "Entregado", delivery_date: todayLocalKey() });
+    await base44.entities.ServiceOrder.update(o.id, { status: "Entregado", delivery_date: todayLocalKey(), status_since: nowLocalISO() });
     await load();
   };
 
@@ -386,6 +388,26 @@ export default function ServiceOrders() {
   const editingHasLink = editing && (convertedOrderIds.has(editing.id) || editing.status === "Entregado");
   const formStatuses = editingHasLink ? statuses : statuses.filter((s) => s !== "Entregado");
 
+  const runStayNotices = async () => {
+    setStayBusy(true);
+    try {
+      const res = await base44.functions.invoke("notifyStay", {});
+      const d = res.data || {};
+      if (d.missingService) {
+        alert("No hay un servicio de WhatsApp conectado todavía. Los avisos quedaron registrados en cada orden y se enviarán cuando se configure el servicio en Secrets.");
+      } else if (!d.eligible) {
+        alert("No hay órdenes con más de 2 días sin cambio de estado.");
+      } else {
+        alert(`Avisos de permanencia: ${d.sent || 0} enviados, ${d.failed || 0} fallidos, ${d.noPhone || 0} sin teléfono válido.`);
+      }
+      await load();
+    } catch (e) {
+      alert(e?.response?.data?.error || "No se pudieron enviar los avisos de permanencia.");
+    } finally {
+      setStayBusy(false);
+    }
+  };
+
   const statusColors = {
     "Ingresado": "bg-blue-100 text-blue-700 border-blue-200",
     "En proceso": "bg-amber-100 text-amber-700 border-amber-200",
@@ -407,6 +429,7 @@ export default function ServiceOrders() {
         </div>
         <div className="mt-3 flex items-center gap-2 flex-wrap">
           <Button variant="outline" onClick={() => setHistoryOpen(true)}><History className="w-4 h-4 mr-1" /> Historial</Button>
+          <Button variant="outline" onClick={runStayNotices} disabled={stayBusy}><Send className="w-4 h-4 mr-1" /> {stayBusy ? "Enviando..." : "Avisos de permanencia"}</Button>
           <ExportImport entityName="ServiceOrder" fields={["motorcycle_id", "customer_id", "service_type", "description", "status", "technician_id", "mechanic", "entry_date", "delivery_date", "cost", "previous_mileage", "current_mileage", "oil_change_interval", "next_oil_change", "parts_used"]} />
         </div>
       </div>
@@ -448,6 +471,9 @@ export default function ServiceOrders() {
                       <button onClick={() => cycleStatus(o)}
                   className={`px-2.5 py-0.5 rounded-full text-xs font-medium border cursor-pointer hover:opacity-80 ${statusColors[o.status] || "bg-slate-100"}`}
                   title="Click para cambiar estado">{o.status}</button>
+                      {o.stay_notice_count > 0 &&
+                  <span title={o.stay_notice_at ? `Aviso de permanencia enviado: ${new Date(o.stay_notice_at).toLocaleString("es-CO")}` : ""} className="px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 border border-amber-200">Aviso de custodia</span>
+                  }
                     </div>
                     <p className="text-sm text-slate-600 mt-0.5">{motoLabel(o.motorcycle_id)}</p>
                     <p className="text-xs text-slate-400">Cliente: {customerName(o.customer_id)}</p>

@@ -36,6 +36,11 @@
       ],
       "default": "Ingresado"
     },
+    "status_since": {
+      "type": "string",
+      "title": "\u00daltimo cambio de estado",
+      "description": "Fecha y hora del \u00faltimo cambio de estado (ISO)"
+    },
     "mechanic": {
       "type": "string",
       "title": "Mec\u00e1nico asignado"
@@ -223,6 +228,21 @@
       "type": "string",
       "title": "Garant\u00eda: copia de t\u00e9rminos (JSON)",
       "description": "JSON {terms, coverage, exclusions, date} usado en esta orden"
+    },
+    "stay_notice_at": {
+      "type": "string",
+      "title": "\u00daltimo aviso de permanencia",
+      "description": "Fecha y hora del \u00faltimo aviso de permanencia enviado por WhatsApp (ISO)"
+    },
+    "stay_notice_count": {
+      "type": "number",
+      "title": "Avisos de permanencia enviados",
+      "default": 0
+    },
+    "stay_notice_log": {
+      "type": "string",
+      "title": "Bit\u00e1cora de avisos de permanencia (JSON)",
+      "description": "Array JSON: [{date, result, detail, phone}]"
     }
   },
   "required": [
