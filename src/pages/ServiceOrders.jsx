@@ -20,6 +20,7 @@ import ServiceItemsEditor from "@/components/ServiceItemsEditor";
 import OrderPhotosUploader from "@/components/OrderPhotosUploader";
 import SignaturePad from "@/components/SignaturePad";
 import WhatsAppButton from "@/components/WhatsAppButton";
+import StayNoticeBadge from "@/components/StayNoticeBadge";
 import SearchableSelect from "@/components/SearchableSelect";
 import PrintableDocument from "@/components/PrintableDocument";
 import DocumentHistory from "@/components/DocumentHistory";
@@ -471,9 +472,13 @@ export default function ServiceOrders() {
                       <button onClick={() => cycleStatus(o)}
                   className={`px-2.5 py-0.5 rounded-full text-xs font-medium border cursor-pointer hover:opacity-80 ${statusColors[o.status] || "bg-slate-100"}`}
                   title="Click para cambiar estado">{o.status}</button>
-                      {o.stay_notice_count > 0 &&
-                  <span title={o.stay_notice_at ? `Aviso de permanencia enviado: ${new Date(o.stay_notice_at).toLocaleString("es-CO")}` : ""} className="px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 border border-amber-200">Aviso de custodia</span>
-                  }
+                      <StayNoticeBadge
+                        order={o}
+                        customer={customers.find((c) => c.id === o.customer_id)}
+                        motorcycle={motos.find((m) => m.id === o.motorcycle_id)}
+                        company={company}
+                        onSent={load} />
+                    
                     </div>
                     <p className="text-sm text-slate-600 mt-0.5">{motoLabel(o.motorcycle_id)}</p>
                     <p className="text-xs text-slate-400">Cliente: {customerName(o.customer_id)}</p>
