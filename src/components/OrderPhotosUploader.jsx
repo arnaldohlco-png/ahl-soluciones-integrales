@@ -1,6 +1,7 @@
 import React, { useRef, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { Camera, Trash2, ImagePlus } from "lucide-react";
+import { Image } from "@/components/ui/image";
 
 const MAX = 6;
 
@@ -40,45 +41,46 @@ export default function OrderPhotosUploader({ value, onChange }) {
 
   return (
     <div>
-      <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {photos.map((url, i) => (
-          <div key={i} className="relative aspect-square rounded-lg overflow-hidden border border-slate-200 bg-slate-100 group">
-            <img src={url} alt={`Foto ${i + 1}`} className="w-full h-full object-cover" />
+          <div key={i} className="relative aspect-[4/3] rounded-lg overflow-hidden border border-slate-200 bg-slate-100 group">
+            <Image src={url} alt={`Foto ${i + 1}`} fittingType="fit" className="w-full h-full" />
             <button
               type="button"
               onClick={() => removePhoto(i)}
-              className="absolute top-1 right-1 bg-black/60 text-white rounded-full p-1 opacity-90 hover:bg-red-600 transition-colors"
+              className="absolute top-2 right-2 bg-black/60 text-white rounded-full p-1.5 opacity-90 hover:bg-red-600 transition-colors"
               title="Quitar foto"
             >
-              <Trash2 className="w-3.5 h-3.5" />
+              <Trash2 className="w-4 h-4" />
             </button>
           </div>
         ))}
-        {photos.length < MAX && (
-          <>
-            <button
-              type="button"
-              onClick={() => fileRef.current?.click()}
-              disabled={uploading}
-              className="aspect-square rounded-lg border-2 border-dashed border-slate-300 flex flex-col items-center justify-center text-slate-400 hover:border-amber-400 hover:text-amber-500 transition-colors disabled:opacity-50"
-              title="Subir desde archivo"
-            >
-              <ImagePlus className="w-5 h-5" />
-              <span className="text-[10px] mt-1">Archivo</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => cameraRef.current?.click()}
-              disabled={uploading}
-              className="aspect-square rounded-lg border-2 border-dashed border-slate-300 flex flex-col items-center justify-center text-slate-400 hover:border-amber-400 hover:text-amber-500 transition-colors disabled:opacity-50"
-              title="Tomar foto"
-            >
-              <Camera className="w-5 h-5" />
-              <span className="text-[10px] mt-1">Cámara</span>
-            </button>
-          </>
-        )}
       </div>
+
+      {photos.length < MAX && (
+        <div className="flex gap-2 mt-2">
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            disabled={uploading}
+            className="flex-1 h-20 rounded-lg border-2 border-dashed border-slate-300 flex flex-col items-center justify-center text-slate-400 hover:border-amber-400 hover:text-amber-500 transition-colors disabled:opacity-50"
+            title="Subir desde archivo"
+          >
+            <ImagePlus className="w-5 h-5" />
+            <span className="text-[11px] mt-1">Archivo</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => cameraRef.current?.click()}
+            disabled={uploading}
+            className="flex-1 h-20 rounded-lg border-2 border-dashed border-slate-300 flex flex-col items-center justify-center text-slate-400 hover:border-amber-400 hover:text-amber-500 transition-colors disabled:opacity-50"
+            title="Tomar foto"
+          >
+            <Camera className="w-5 h-5" />
+            <span className="text-[11px] mt-1">Cámara</span>
+          </button>
+        </div>
+      )}
 
       <input
         ref={fileRef}
@@ -99,7 +101,7 @@ export default function OrderPhotosUploader({ value, onChange }) {
       />
 
       <p className="text-xs text-slate-400 mt-2">
-        {uploading ? "Subiendo..." : `${photos.length}/${MAX} fotos · cuadradas para evitar distorsión`}
+        {uploading ? "Subiendo..." : `${photos.length}/${MAX} fotos · vista ampliada sin recortes`}
       </p>
     </div>
   );
