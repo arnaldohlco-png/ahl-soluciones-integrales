@@ -402,7 +402,7 @@ export default function PrintableDocument({ type, doc, company, extras = {}, onC
                   <p className="font-semibold uppercase text-xs text-slate-500 mb-2">Fotos de evidencia</p>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                     {parsePhotos(doc.photos).map((url, i) => (
-                      <Image key={i} src={url} alt={`Evidencia ${i + 1}`} fittingType="fit" className="w-full h-40 rounded border border-slate-200 bg-white" />
+                      <Image key={i} src={url} alt={`Evidencia ${i + 1}`} fittingType="fill" className="w-full h-40 rounded border border-slate-200 bg-white" />
                     ))}
                   </div>
                 </div>

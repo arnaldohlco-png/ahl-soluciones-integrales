@@ -43,8 +43,8 @@ export default function OrderPhotosUploader({ value, onChange }) {
     <div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {photos.map((url, i) => (
-          <div key={i} className="relative aspect-[4/3] rounded-lg overflow-hidden border border-slate-200 bg-slate-100 group">
-            <Image src={url} alt={`Foto ${i + 1}`} fittingType="fit" className="w-full h-full" />
+          <div key={i} className="relative aspect-square rounded-lg overflow-hidden border border-slate-200 bg-slate-100 group">
+            <Image src={url} alt={`Foto ${i + 1}`} fittingType="fill" className="w-full h-full" />
             <button
               type="button"
               onClick={() => removePhoto(i)}
